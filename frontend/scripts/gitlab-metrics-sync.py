@@ -89,7 +89,13 @@ def gl_get(base: str, token: str, path_with_query: str) -> list:
     raise last  # type: ignore[misc]
 
 
-def gl_get_all(base: str, token: str, path: str, max_pages: int = 50) -> list:
+def active_since(p: dict, since: dt.datetime) -> bool:
+    """last_activity_at은 서버 시간대(+09:00) 문자열이라 문자열 비교 대신 시각으로 비교."""
+    v = p.get("last_activity_at")
+    return bool(v) and dt.datetime.fromisoformat(v.replace("Z", "+00:00")) >= since
+
+
+def gl_get_all(base: str, token: str, path: str, max_pages: int = 50, stop_before: dt.datetime | None = None) -> list:
     """페이지네이션이 정상인 엔드포인트(projects, merge_requests, groups)용. commits?all=true에는 쓰지 말 것."""
     out = []
     for page in range(1, max_pages + 1):
@@ -97,6 +103,9 @@ def gl_get_all(base: str, token: str, path: str, max_pages: int = 50) -> list:
         batch = gl_get(base, token, f"{path}{sep}per_page=100&page={page}")
         out.extend(batch)
         if len(batch) < 100:
+            break
+        # order_by=last_activity_at(내림차순)일 때 기준보다 오래된 쪽이 나오면 그만 — 뒤쪽 쪽은 GitLab이 500을 내기도 한다(2026-12-01)
+        if stop_before and not active_since(batch[-1], stop_before):
             break
     return out
 
@@ -148,14 +157,14 @@ def main() -> None:
     to_iso = (dt.datetime.fromisoformat(f"{args.date_to}T00:00:00+09:00") + dt.timedelta(days=1)).isoformat()
 
     groups = [g.strip() for g in (os.environ.get("GITLAB_GROUPS") or "").split(",") if g.strip()]
+    from_dt = dt.datetime.fromisoformat(from_iso)
     projects: list = []
     if groups:
         for g in groups:
-            projects += gl_get_all(gitlab_url, token, f"/groups/{urllib.parse.quote(g, safe='')}/projects?include_subgroups=true&archived=false&order_by=last_activity_at")
+            projects += gl_get_all(gitlab_url, token, f"/groups/{urllib.parse.quote(g, safe='')}/projects?include_subgroups=true&archived=false&order_by=last_activity_at", stop_before=from_dt)
     else:
-        projects = gl_get_all(gitlab_url, token, "/projects?archived=false&order_by=last_activity_at&simple=false", max_pages=50)
-    from_utc = dt.datetime.fromisoformat(from_iso).astimezone(dt.timezone.utc).isoformat()
-    projects = [p for p in projects if p.get("last_activity_at", "") >= from_utc]
+        projects = gl_get_all(gitlab_url, token, "/projects?archived=false&order_by=last_activity_at&simple=false", max_pages=50, stop_before=from_dt)
+    projects = [p for p in projects if active_since(p, from_dt)]
     print(f"프로젝트 {len(projects)}개 (활동 {args.date_from}~ 기준)")
 
     agg: dict[tuple, dict] = {}
