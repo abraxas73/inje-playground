@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { addFavorite, containerFromUrl, dedupe, isSharepointUrl, mapDriveItem, mapInsight, mapSearchResponse, parseFavorites, removeFavorite, searchBody, FAVORITES_MAX, type Favorite } from "@/lib/sharepoint/core";
+import { addFavorite, browserUrl, containerFromUrl, dedupe, isSharepointUrl, mapDriveItem, mapInsight, mapSearchResponse, parseFavorites, removeFavorite, searchBody, FAVORITES_MAX, type Favorite } from "@/lib/sharepoint/core";
 
 it("회사 SharePoint·OneDrive 주소 판별", () => {
   expect(isSharepointUrl("https://innogridoffice.sharepoint.com/:x:/s/PQS/abc")).toBe(true);
@@ -50,4 +50,17 @@ it("즐겨찾기 — JSON 검증·상한·앞에 넣기·같은 문서 교체·�
   expect(list.map((x) => x.id)).toEqual(["2", "1"]);
   expect(removeFavorite(list, "d/2").map((x) => x.id)).toEqual(["1"]);
   expect(() => addFavorite(Array.from({ length: FAVORITES_MAX }, (_, i) => f(String(i))), f("new"))).toThrow(/30개/);
+});
+
+it("파일 원래 주소는 브라우저에서 열리게 web=1 — 검색 결과를 누르면 내려받기가 되던 문제(2026-12-03)", () => {
+  const direct = "https://x.sharepoint.com/sites/S/Shared%20Documents/%EA%B3%B5%EC%9A%A9.xlsx";
+  expect(browserUrl(direct)).toBe(`${direct}?web=1`);
+  expect(browserUrl(`${direct}?web=1`)).toBe(`${direct}?web=1`);
+  const doc = "https://x.sharepoint.com/sites/S/_layouts/15/Doc.aspx?sourcedoc=%7Bid%7D&file=a.xlsx";
+  expect(browserUrl(doc)).toBe(doc);
+  expect(browserUrl("https://x.sharepoint.com/:x:/r/sites/S/abc")).toBe("https://x.sharepoint.com/:x:/r/sites/S/abc");
+  const hit = mapSearchResponse({ value: [{ hitsContainers: [{ hits: [{ resource: { id: "1", name: "공용.xlsx", webUrl: direct, parentReference: { driveId: "d" }, file: {} } }, { resource: { id: "2", name: "폴더", webUrl: "https://x.sharepoint.com/sites/S/Shared%20Documents/폴더", parentReference: { driveId: "d" }, folder: {} } }] }] }] });
+  expect(hit[0].url).toBe(`${direct}?web=1`);
+  expect(hit[1].url).not.toContain("web=1"); // 폴더는 그대로
+  expect(parseFavorites(JSON.stringify([{ driveId: "d", id: "1", name: "a", url: direct, kind: "file" }]))[0].url).toBe(`${direct}?web=1`); // 예전에 저장한 즐겨찾기도
 });
