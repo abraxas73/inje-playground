@@ -67,7 +67,7 @@ const adminPages = <PageEntry>[
   PageEntry('admin_rfp_catalog', '/admin/rfp-catalog', 'RFP 솔루션 카탈로그', 'admin', 'admin'),
   PageEntry('admin_ppt', '/admin/ppt', 'PPT 덱 관리', 'admin', 'admin'),
   PageEntry('admin_audit', '/admin/audit', 'Audit 로그', 'admin', 'admin'),
-  PageEntry('admin_app_requests', '/admin/app-requests', '앱 사용 신청', 'admin', 'admin'),
+  PageEntry('admin_app_install', '/apps', '앱 설치 안내', 'admin', 'admin'), // 2026-10-24 스토어 정식 출시로 신청이 필요 없어 설치 안내로(2026-12-15)
   PageEntry('admin_assistant_usage', '/admin/assistant-usage', '이노봇 사용량', 'admin', 'admin'),
 ];
 
