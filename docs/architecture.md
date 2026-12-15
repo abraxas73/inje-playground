@@ -283,7 +283,7 @@ sequenceDiagram
 | 마케팅 Master DB | `/marketing/*` · `/api/marketing/*` | `marketing_*`(쓰기는 모두 RPC) | (선택) Claude |
 | 인사·부고 / 관리 매체 | `/people-news`, `/media-directory` · `/api/people-news/*`, `/api/media-directory/*` | `yonhap_*`, `media_*` | Edge Function `yonhap-notices`, SMTP |
 | 설문 | `/survey`(익명), `/admin/surveys` | `survey*` | — (감사 제외) |
-| 앱 배포 / 데스크톱 | `/apps` · `/api/mobile/{release,release/sharepoint,app-requests}`, `/api/desktop/{presence,release,download}` | settings `mobile_release`·`desktop_app_release`, 버킷 `mobile`·`desktop-releases` | — |
+| 앱 배포 / 데스크톱 | `/apps` · `/api/mobile/{release,release/sharepoint}`, `/api/desktop/{presence,release,download}` | settings `mobile_release`·`desktop_app_release`, 버킷 `mobile`·`desktop-releases` | — |
 | 웹 메일(아마란스) | `/gw/mail`(숨김) · `/api/gw/mail[/[muid][/unread]\|/search]` · `lib/gw/mail.ts` | `mcp_calls` 중계 | 사용자의 데스크톱 앱 |
 | 이노봇 | `/chat`, 홈 입력창 · `/api/chat/*` | `chat_*`, `assistant_usage`, 버킷 `chat` | Anthropic, 서버 도구들 |
 | PPT 만들기 | `/ppt/*`, `/admin/ppt` · `/api/ppt/*` · `lib/ppt` | `ppt_*`, 버킷 `ppt` | ppt-service, Anthropic |
@@ -815,7 +815,7 @@ SQL 원본은 `docs/sql/*.sql`(75개, 2026-10-23)과 `supabase/migrations/*.sql`
 | 인사·부고·매체 | `yonhap_notices`, `yonhap_notice_*`(구독·발송·수집 실행), `media_outlets`, `media_departments`, `media_obituary_matches`, `media_alert_*`, claim·매칭 RPC | `2026-09-11-yonhap-*.sql`, `2026-09-15-media-directory.sql` |
 | 마케팅 | `marketing_*` 20여 개 테이블과 RPC 수십 개(쓰기는 모두 RPC) | `2026-09-14`~`09-16-marketing-*.sql` |
 | 연결 | `jira_connections`(migrations), `dooray_connections` | `supabase/migrations/*`, `2026-10-11-dooray-connections.sql` |
-| 앱 | 버킷 `mobile`, `mobile_app_requests` | `2026-10-04-mobile-release.sql`, migrations |
+| 앱 | 버킷 `mobile`, `mobile_app_requests`(2026-12-15 기능 폐지, 테이블만 남김) | `2026-10-04-mobile-release.sql`, migrations |
 
 DDL이 저장소에 없는 초기 테이블도 있다: `user_profiles`, `settings`, `user_settings`, `login_history`, `action_history`, `nlm_*`, `user_members`, 버킷 `nlm-files`·`desktop-releases`. 이 목록은 [§15](#15-알려진-차이점검-필요-사항)에도 있다.
 
