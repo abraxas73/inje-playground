@@ -48,7 +48,7 @@ export function AppsPageView() {
         <CardContent className="space-y-3">
           <ol className="list-decimal space-y-1 pl-5 text-sm">
             <li>위 데스크탑 앱을 설치하고 로그인한 뒤 <b>더보기 &gt; 아마란스</b>에서 연결합니다.</li>
-            <li>claude.ai <b>맞춤 설정 &gt; 커넥터 &gt; 내 항목</b>에서 &quot;INNOGRID 아마란스&quot; <b>연결</b>을 누르고 INNOGRID 계정으로 로그인·허용합니다.</li>
+            <li>claude.ai·Claude Desktop 왼쪽 메뉴 <b>플러그인 &gt; 내 플러그인</b>에서 &quot;INNOGRID 아마란스&quot; <b>연결</b>을 누르고 INNOGRID 계정으로 로그인·허용합니다.</li>
             <li>Claude에게 요청합니다(예: &quot;내 오늘 일정 알려줘&quot;). 앱이 꺼져 있으면 Claude가 &quot;데스크탑 앱이 실행 중이 아닙니다&quot;라고 알려 줍니다.</li>
           </ol>
           <p className="text-sm text-muted-foreground">쓰기 도구(메일 발송·결재 상신 등)도 열려 있으니 Claude의 도구 승인 프롬프트를 확인하고 쓰세요.</p>
