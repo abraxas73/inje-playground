@@ -357,7 +357,7 @@ Graph 메모: 검색 hit는 `fields`에 file·folder를 넣어도 폴더에 `fol
 ### 운영 절차
 1. **관리자(1회)**: Supabase 대시보드 OAuth 서버 켜기 · Authorization path `/oauth/consent` · DCR 켜기.
 2. **조직 Owner(1회)**: claude.ai 관리자 설정 > 커넥터 > 추가 > 사용자 지정 > 웹 → URL 등록 → "지금 로그인" · "자동으로 등록". 2단계 "추가" 버튼이 화면 아래라 스크롤해야 보인다.
-3. **사용자**: 앱(macOS·Windows) 설치·로그인·아마란스 연결 → claude.ai 맞춤 설정 > 커넥터 > 내 항목 > 연결 → 허용. Claude Code는 `claude mcp list`에 "claude.ai INNOGRID 아마란스"로 자동 등록된다(루프백 콜백 불필요).
+3. **사용자**: 앱(macOS·Windows) 설치·로그인·아마란스 연결 → claude.ai 플러그인 > 내 플러그인 > INNOGRID 아마란스 연결 → 허용(2026-12 Claude 업데이트로 ‘맞춤 설정 > 커넥터’에서 바뀜). Claude Code는 `claude mcp list`에 "claude.ai INNOGRID 아마란스"로 자동 등록된다(루프백 콜백 불필요).
 
 ### 도구
 inno-creed 2.2.0과 같은 57개 이름·스키마(`frontend/src/lib/mcp/tools.json`). 응답 형식은 `mobile/test/mcp/fixtures/expected`와 일치해야 한다. 실측 캡처를 못 한 도구(현재 `download_body_image` — 인라인 이미지 메일이 없어 미실측, 앱 구현은 있음. 결재 상신·취소·임시 삭제는 2026-10-10 외근 양식으로 실측해 1.6.1부터 제공; 결재자 객체는 서버 A05 형식(`org_div:"m"`·`org_id` 등 28키)이어야 등록되므로 앱이 정규화한다)는 `frontend/src/lib/mcp/protocol.ts`의 `WITHHELD_TOOLS`에 두어 `tools/list`에서 빼고 `tools/call`도 -32602로 거부한다. 캡처·구현이 끝나면 그 집합에서 지우면 된다.
