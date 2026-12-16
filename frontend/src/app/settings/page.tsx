@@ -1,7 +1,6 @@
 "use client";
 
 import { Settings } from "lucide-react";
-import AppRequestCard from "@/components/settings/AppRequestCard";
 import MyTeamCard from "@/components/settings/MyTeamCard";
 import DoorayAccountCard from "@/components/settings/DoorayAccountCard";
 import JiraAccountCard from "@/components/settings/JiraAccountCard";
@@ -17,7 +16,6 @@ export default function UserSettingsPage() {
         <h1 className="text-xl font-bold">설정</h1>
       </div>
 
-      <AppRequestCard />
 
       {/* 내 팀 구성원 */}
       <MyTeamCard />

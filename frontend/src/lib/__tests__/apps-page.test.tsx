@@ -6,8 +6,8 @@ afterEach(() => vi.unstubAllGlobals());
 const url = "https://play.google.com/store/apps/details?id=com.innogrid.playground";
 const release = { notes: "게시판 읽기", ios: null, android: { version: "1.1.0", build: 3, releasedAt: null, url } };
 function mockRequests(items: unknown[], error = false) {
-  const fetcher = vi.fn(async (path: string) => ({ ok: path.includes("app-requests") ? !error : true,
-    json: async () => path.includes("app-requests") ? error ? { error: "신청 내역 조회 실패" } : { items } : release }));
+  void items; void error;
+  const fetcher = vi.fn(async () => ({ ok: true, json: async () => release }));
   vi.stubGlobal("fetch", fetcher); return fetcher;
 }
 it("iPhone은 App Store, Android는 Google Play 링크로 — 신청 없이", async () => {
