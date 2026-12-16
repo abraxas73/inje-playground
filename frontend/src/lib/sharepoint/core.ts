@@ -66,6 +66,16 @@ export function containerFromUrl(webUrl: string, isFolder = false): string {
   } catch { return ""; }
 }
 
+/** 파일 원래 주소(…/문서 라이브러리/이름.xlsx)는 누르면 내려받기가 된다 — 검색 hit의 webUrl이 이 꼴(2026-12-03). web=1을 붙여 브라우저(Office 웹)에서 열게 한다. Doc.aspx 등 이미 보기 주소는 그대로 */
+export function browserUrl(url: string): string {
+  try {
+    const u = new URL(url);
+    if (!fileNameFromUrl(url) || u.searchParams.has("file") || u.searchParams.has("web")) return url;
+    u.searchParams.set("web", "1");
+    return u.toString();
+  } catch { return url; }
+}
+
 /** driveItem(검색 hit·/me/drive/recent — remoteItem이면 그쪽이 실제 항목) → 항목. id·driveId·이름이 없으면 null */
 export function mapDriveItem(raw: unknown): SharepointItem | null {
   const o = rec(raw);
@@ -75,7 +85,8 @@ export function mapDriveItem(raw: unknown): SharepointItem | null {
   if (!id || !name || !driveId) return null;
   // 검색 hit는 폴더에도 file 키가 오고 folder 파셋은 안 온다(fields를 줘도, 2026-10-10 실측) — folder 파셋이 없으면 확장자로 가른다
   const kind = src.folder ? "folder" : extOf(name) ? "file" : "folder";
-  const url = str(src.webUrl) || str(o.webUrl);
+  const webUrl = str(src.webUrl) || str(o.webUrl);
+  const url = kind === "file" ? browserUrl(webUrl) : webUrl;
   return {
     id, driveId, name, url, kind, ext: kind === "file" ? extOf(name) : "",
     container: containerFromUrl(url, kind === "folder"),
@@ -97,7 +108,7 @@ export function mapInsight(raw: unknown): SharepointItem | null {
   const shared = rec(o.lastShared), used = rec(o.lastUsed);
   const kind = type === "folder" ? "folder" : "file";
   return {
-    id: m[2], driveId: m[1], name, url, kind, ext: kind === "folder" ? "" : fromUrl ? extOf(fromUrl) : TYPE_EXT[type] ?? "",
+    id: m[2], driveId: m[1], name, url: kind === "file" ? browserUrl(url) : url, kind, ext: kind === "folder" ? "" : fromUrl ? extOf(fromUrl) : TYPE_EXT[type] ?? "",
     container: cap60(str(vis.containerDisplayName)) || containerFromUrl(url, kind === "folder"),
     at: str(used.lastAccessedDateTime) || str(shared.sharedDateTime) || str(o.lastModifiedDateTime) || str(used.lastModifiedDateTime),
     by: str(rec(rec(shared.sharedBy).user).displayName) || str(rec(shared.sharedBy).displayName),
@@ -131,7 +142,7 @@ export function parseFavorites(raw: string | null | undefined): Favorite[] {
   try {
     const arr = JSON.parse(raw || "[]");
     if (!Array.isArray(arr)) return [];
-    return arr.filter((f): f is Favorite => !!f && typeof f === "object" && typeof f.driveId === "string" && typeof f.id === "string" && typeof f.name === "string" && typeof f.url === "string").slice(0, FAVORITES_MAX);
+    return arr.filter((f): f is Favorite => !!f && typeof f === "object" && typeof f.driveId === "string" && typeof f.id === "string" && typeof f.name === "string" && typeof f.url === "string").slice(0, FAVORITES_MAX).map((f) => (f.kind === "file" ? { ...f, url: browserUrl(f.url) } : f));
   } catch { return []; }
 }
 /** 앞에 넣고(최근 추가가 먼저) 같은 문서는 빼고, 상한을 넘으면 거절 */
