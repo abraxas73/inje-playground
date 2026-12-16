@@ -261,7 +261,7 @@ if [ "$TARGET" = store ]; then
   say "App Store: 판매 중인 iOS 버전 → settings.mobile_release.ios"
   STORE_VB=$(python3 - "$ROOT" <<'PY'
 import sys
-sys.path.insert(0, sys.argv[1] + "/.claude/skills/innocrew-app-testers")
+sys.path.insert(0, sys.argv[1] + "/mobile/scripts")
 import asc
 st, j = asc.call("GET", "/v1/apps/" + asc.APP_ID + "/appStoreVersions?filter[appStoreState]=READY_FOR_SALE&include=build&fields[builds]=version&limit=1")
 v = (j or {}).get("data") or []
