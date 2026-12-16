@@ -504,7 +504,7 @@ extension GwAssistantApi on GwApi {
       'calType': cal.calType.isEmpty ? 'E' : cal.calType,
       'startDate': start,
       'endDate': end,
-      'gbnCode': 'E',
+      'gbnCode': eventGbnCode(cal.calType), // 공유캘린더는 M — E면 작성자만 삭제·수정할 수 있다(2026-12-17)
       'repeatType': '10',
       'repeatByDay': '',
       'repeatEndDay': '',

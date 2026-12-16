@@ -38,7 +38,7 @@ void main() {
     final r = await gw.api().createEvent(title: '내부회의', start: '202610051500', end: '202610051600', calendarId: '9');
     expect(r['ok'], isTrue);
     final b = gw.calls['/schres/sc111A05']!.single;
-    expect((b['mcalSeq'], b['calType']), ('9', 'M'));
+    expect((b['mcalSeq'], b['calType'], b['gbnCode']), ('9', 'M', 'M'), reason: '공유캘린더 일정은 웹처럼 gbnCode M — E면 작성자만 삭제할 수 있다');
     expect(b['schUserList'], [
       {'compSeq': '1000', 'deptSeq': '', 'orgType': 'C', 'orgSeq': '1000', 'userType': '20'},
       {'compSeq': '1000', 'deptSeq': '2057', 'orgType': 'D', 'orgSeq': '2057', 'userType': '20'},
@@ -46,11 +46,13 @@ void main() {
     ], reason: '이노그리드 캘린더는 웹처럼 그 캘린더 구성원이 공개범위로 들어간다');
     await gw.api().createEvent(title: '내부회의', start: '202610051500', end: '202610051600', calendarId: '8');
     expect(gw.calls['/schres/sc111A05']!.last['schUserList'], isEmpty, reason: '다른 공유캘린더는 예전처럼 비운다');
+    expect(gw.calls['/schres/sc111A05']!.last['gbnCode'], 'M');
     await expectLater(gw.api().createEvent(title: 't', start: '202610051500', end: '202610051600', calendarId: '99'), throwsA(isA<GwException>()));
     final personal = await gw.api().createEvent(title: '내부회의', start: '202610051500', end: '202610051600');
     expect(personal['ok'], isTrue);
     expect(gw.calls['/schres/sc111A05']!.last['mcalSeq'], '1', reason: '지정 안 하면 개인 캘린더');
     expect(gw.calls['/schres/sc111A05']!.last['schUserList'], isEmpty, reason: '개인 캘린더는 웹도 공개범위를 비운다');
+    expect(gw.calls['/schres/sc111A05']!.last['gbnCode'], 'E', reason: '개인 캘린더는 그대로 E');
     expect(gw.calls['/schres/sc111A07'], hasLength(1), reason: '이노그리드 말고는 캘린더 정보를 묻지 않는다');
   });
 
