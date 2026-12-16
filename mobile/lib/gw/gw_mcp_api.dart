@@ -4,7 +4,7 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'gw_api.dart';
 import 'gw_client.dart';
-import 'gw_models.dart' show calListFor, findMboxSeq;
+import 'gw_models.dart' show calListFor, eventGbnCode, findMboxSeq;
 
 List<Map> _rows(dynamic d, [String key = 'resultList']) => ((d is Map ? d[key] : d) as List? ?? const []).whereType<Map>().toList();
 
@@ -105,7 +105,7 @@ extension GwMcpApi on GwApi {
     final c = client.creds();
     return client.call('/schres/sc111A05', {
       'companyInfo': await client.companyInfo(), 'schSeq': '', 'schmSeq': '', 'schGbnCode': '10', 'schTitle': title, 'mcalSeq': mcalSeq, 'calType': calType, 'startDate': start, 'endDate': end,
-      'gbnCode': 'E', 'repeatType': '10', 'repeatByDay': '', 'repeatEndDay': '', 'rangeCode': 'N', 'alarm_yn': 'Y', 'schAlarmList': [], 'contents': contents, 'myMemo': '', 'alldayYn': 'N', 'lunarYn': 'N',
+      'gbnCode': eventGbnCode(calType), 'repeatType': '10', 'repeatByDay': '', 'repeatEndDay': '', 'rangeCode': 'N', 'alarm_yn': 'Y', 'schAlarmList': [], 'contents': contents, 'myMemo': '', 'alldayYn': 'N', 'lunarYn': 'N',
       'inviterPartType': 'M', 'schPartEmpList': parts, 'schUserList': audience, 'addressUserList': [], 'resList': [], 'reservedList': [], 'uidList': '', 'placeMapData': '{}', 'otherLinkList': [],
       'groupSeq': c.groupSeq, 'empSeq': c.empSeq, 'videoYn': 'N', 'videoTimeZone': 'Asia/Seoul', 'mailSend': 'N', 'langCode': 'kr',
     });

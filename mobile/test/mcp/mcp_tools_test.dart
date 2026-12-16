@@ -336,7 +336,7 @@ void main() {
       hasKeys(r, jsonDecode(File('$_fx/captured/create_calendar_event.json').readAsStringSync())['toolResult']);
       expect((r['ok'], r['calendar'], r['schSeq'], r['warning'] != null), (true, '이노그리드(230)', '97461', true));
       final b = gw.calls['/schres/sc111A05']!.single;
-      expect((b['contents'], b['mcalSeq'], b['calType'], b['mailSend'], b['endDate']), ('안건', '230', 'M', 'N', '202610122330'));
+      expect((b['contents'], b['mcalSeq'], b['calType'], b['gbnCode'], b['mailSend'], b['endDate']), ('안건', '230', 'M', 'M', 'N', '202610122330'), reason: '공유캘린더 일정은 gbnCode M');
       expect((b['schPartEmpList'] as List).map((p) => '${p['empSeq']}/${p['deptSeq']}/${p['partType']}'), ['7/130/M', '31/130/W', '91/211/W']);
       expect(b['schUserList'], [{'compSeq': '1000', 'deptSeq': '', 'orgType': 'C', 'orgSeq': '1000', 'userType': '20'}], reason: '공유캘린더 공개범위(웹과 같게)');
       await expectLater(run(gw, 'create_calendar_event', {'title': 't', 'start': '202610122300', 'end': '202610122330', 'participants': ['김민준']}), throwsA(isA<McpToolError>()));

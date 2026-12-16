@@ -448,6 +448,10 @@ class GwCalendar {
   factory GwCalendar.fromRow(Map r) => GwCalendar(mcalSeq: asStr(r['mcalSeq']), title: asStr(r['calTitle']), calType: asStr(r['calType']), ownerEmpSeq: asStr(r['empSeq']), color: asStr(r['calColor']));
 }
 
+/// 일정 등록(sc111A05) gbnCode — 웹처럼 공유캘린더(calType M)는 M, 그 밖은 E. E로 공유캘린더에 넣으면 작성자 개인 일정이 되어
+/// 캘린더 쓰기 권한자에게 삭제 버튼이 안 보인다(2026-12-17 사용자 신고, 웹 값은 2026-11-11 실측).
+String eventGbnCode(String calType) => calType == 'M' ? 'M' : 'E';
+
 /// sc111A03의 calList. 빈 calType은 'E'로 보정(안 하면 그 캘린더 일정이 조회에서 빠진다 — 실측), adminYn은 조회용 'Y'.
 List<Map<String, String>> calListFor(List<GwCalendar> cals) => [for (final c in cals) {'mcalSeq': c.mcalSeq, 'calType': c.calType.isEmpty ? 'E' : c.calType, 'adminYn': 'Y', 'color': c.color}];
 
