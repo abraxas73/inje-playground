@@ -29,9 +29,22 @@ jobs:
           foreach ($key in @('AZURE_CLIENT_ID','AZURE_TENANT_ID','AZURE_SUBSCRIPTION_ID','SIGNING_ENDPOINT','SIGNING_ACCOUNT','SIGNING_PROFILE','WINDOWS_SIGNING_SUBJECT')) {
             if ([string]::IsNullOrWhiteSpace([Environment]::GetEnvironmentVariable($key))) { throw "Missing configuration: $key" }
           }
-      - name: Ensure unzip for flutter-action (2026-12 Windows runner image no longer ships it)
-        shell: pwsh
-        run: if (-not (Get-Command unzip -ErrorAction SilentlyContinue)) { choco install unzip -y --no-progress }
+      - name: Provide unzip for flutter-action (2026-12 Windows runner image no longer ships it)
+        # 외부 패키지를 받지 않고 Windows 기본 tar.exe(bsdtar, zip 지원)로 넘긴다. flutter-action은 `unzip -q -o <zip> -d <dir>`만 쓴다.
+        shell: bash
+        run: |
+          if command -v unzip >/dev/null; then exit 0; fi
+          dir="$RUNNER_TEMP/unzip-shim"; mkdir -p "$dir"
+          cat > "$dir/unzip" <<'SH'
+          #!/usr/bin/env bash
+          set -euo pipefail
+          archive=""; dest="."
+          while [ $# -gt 0 ]; do case "$1" in -q|-o) shift;; -d) dest="$2"; shift 2;; *) archive="$1"; shift;; esac; done
+          mkdir -p "$dest"
+          exec /c/Windows/System32/tar.exe -xf "$archive" -C "$dest"
+          SH
+          chmod +x "$dir/unzip"
+          echo "$dir" >> "$GITHUB_PATH"
       - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
         with:
           flutter-version: '3.47.7'
