@@ -22,10 +22,14 @@ class MessengerApi {
   final MessengerClient client;
 
   // ── 1) 대화방·대화 ───────────────────────────────────────────────
-  /// 대화방 목록(P077). timeStamp '0' = 최초.
+  /// 대화방 목록(P077). timeStamp '0' = 최초. 메신저 앱은 일반(searchType A)과 프로젝트(B, roomType 4) 방을
+  /// 탭으로 따로 읽는다(`MeetingRoomList.vue` roomType A·B) — 둘을 합쳐 마지막 대화 순으로. 프로젝트 쪽 실패는 일반 목록을 막지 않는다.
   Future<List<MsgRoom>> rooms({String timeStamp = '0', int pageSize = 50}) async {
-    final d = await client.callCo('P077', {'timeStamp': timeStamp, 'reqType': '1', 'reqSubType': 'N', 'searchType': 'A', 'pageSize': '$pageSize', 'isUserInfo': 'Y'});
-    return MsgRoom.parseList(d);
+    Future<List<MsgRoom>> page(String type) async => MsgRoom.parseList(await client.callCo('P077',
+        {'timeStamp': timeStamp, 'reqType': '1', 'reqSubType': 'N', 'searchType': type, 'pageSize': '$pageSize', 'isUserInfo': 'Y'}));
+    final r = await Future.wait([page('A'), page('B').catchError((_) => <MsgRoom>[])]);
+    final seen = <String>{};
+    return [for (final x in [...r[0], ...r[1]]) if (seen.add(x.roomId)) x]..sort((a, b) => b.lastChatTimeStamp - a.lastChatTimeStamp);
   }
 
   /// 방 안 대화 목록(P082). 최신 pageSize건.
