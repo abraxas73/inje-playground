@@ -8,7 +8,7 @@ import '../gw/talk_alerts.dart' show replaceTalkMentions, stripTalkMentions;
 String _asStr(Object? v) => asStr(v);
 int _asInt(Object? v) => asInt(v);
 
-/// 대화방(P077/P326). roomType: 3=시스템, 7=나와의 대화, 그 외 1:1·그룹.
+/// 대화방(P077/P326). roomType: 3=시스템, 4=프로젝트, 7=나와의 대화, 그 외 1:1·그룹.
 class MsgRoom {
   const MsgRoom({
     required this.roomId,
