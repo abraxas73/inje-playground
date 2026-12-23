@@ -7,6 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../web/app_webview.dart';
+import '../api/client.dart' show isFirewallChallenge, firewallChallengeMessage;
 import '../assistant/assistant_session.dart';
 import '../briefing/briefing_provider.dart';
 import '../briefing/summary_provider.dart';
@@ -81,6 +82,7 @@ final sessionFetcherProvider = Provider<SessionFetcher>(
         throw LoginFailure((body?['error'] as String?) ?? notAllowedMessage);
       }
     }
+    if (isFirewallChallenge(res)) throw LoginFailure(firewallChallengeMessage);
     if (res.statusCode != 200) throw Exception('로그인 확인 실패(${res.statusCode})');
     return AppSession.fromJson(
       jsonDecode(utf8.decode(res.bodyBytes)) as Map<String, dynamic>,

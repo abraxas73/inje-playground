@@ -17,6 +17,11 @@ abstract class TokenSource {
   Future<void> onUnauthorized();
 }
 
+/// Vercel 방화벽이 브라우저 확인(challenge)을 건 응답인지 — 앱은 이 확인을 통과할 수 없다(2026-12-24, 사내 IP가 자동 방어에 걸림).
+bool isFirewallChallenge(http.Response res) => res.statusCode == 403 && res.headers['x-vercel-mitigated'] == 'challenge';
+
+const firewallChallengeMessage = '서버 보안 확인으로 잠시 접속이 막혔습니다. 잠시 뒤 다시 시도하세요.';
+
 class ApiException implements Exception {
   ApiException(this.status, this.message, {this.code});
   final int status;
@@ -171,6 +176,7 @@ class ApiClient {
   }
 
   String _errorMessage(http.Response res) {
+    if (isFirewallChallenge(res)) return firewallChallengeMessage;
     try {
       final j = jsonDecode(utf8.decode(res.bodyBytes));
       if (j is Map && j['error'] is String) return j['error'] as String;

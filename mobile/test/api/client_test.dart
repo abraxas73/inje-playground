@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -72,5 +73,15 @@ void main() {
   test('204·빈 본문은 null', () async {
     final c = client(MockClient((r) async => http.Response('', 204)), FakeTokens('t'));
     expect(await c.deleteJson('/api/f', query: {'place_id': '1'}), isNull);
+  });
+
+  test('Vercel 방화벽 challenge(403)는 보안 확인 안내로', () async {
+    final c = client(MockClient((r) async => http.Response('<html>', 403, headers: {'x-vercel-mitigated': 'challenge'})), FakeTokens('t'));
+    await expectLater(c.getJson('/api/x'), throwsA(isA<ApiException>().having((e) => e.message, 'message', firewallChallengeMessage)));
+  });
+
+  test('보통 403은 그대로', () async {
+    final c = client(MockClient((r) async => http.Response.bytes(utf8.encode('{"error":"권한 없음"}'), 403)), FakeTokens('t'));
+    await expectLater(c.getJson('/api/x'), throwsA(isA<ApiException>().having((e) => e.message, 'message', '권한 없음')));
   });
 }
