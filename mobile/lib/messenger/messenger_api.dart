@@ -27,7 +27,12 @@ class MessengerApi {
   Future<List<MsgRoom>> rooms({String timeStamp = '0', int pageSize = 50}) async {
     Future<List<MsgRoom>> page(String type) async => MsgRoom.parseList(await client.callCo('P077',
         {'timeStamp': timeStamp, 'reqType': '1', 'reqSubType': 'N', 'searchType': type, 'pageSize': '$pageSize', 'isUserInfo': 'Y'}));
-    final r = await Future.wait([page('A'), page('B').catchError((_) => <MsgRoom>[])]);
+    return _withProject(page('A'), page('B'));
+  }
+
+  /// 일반 + 프로젝트 방을 합쳐(중복 제거) 마지막 대화 순으로. 프로젝트 쪽 실패는 일반 결과를 막지 않는다.
+  static Future<List<MsgRoom>> _withProject(Future<List<MsgRoom>> normal, Future<List<MsgRoom>> project) async {
+    final r = await Future.wait([normal, project.catchError((_) => <MsgRoom>[])]);
     final seen = <String>{};
     return [for (final x in [...r[0], ...r[1]]) if (seen.add(x.roomId)) x]..sort((a, b) => b.lastChatTimeStamp - a.lastChatTimeStamp);
   }
@@ -123,10 +128,12 @@ class MessengerApi {
   }
 
   // ── 3) 검색 ──────────────────────────────────────────────────────
-  /// 방 이름으로 대화방 검색(P326).
+  /// 방 이름으로 대화방 검색 — 일반(P326 searchType A) + 프로젝트(P083 SearchProjectRoomList, searchType B).
+  /// 메신저 앱 `DZRoomSearch`가 프로젝트 탭이면 같은 조건으로 P083을 부른다. 둘을 합쳐 마지막 대화 순으로.
   Future<List<MsgRoom>> searchRooms(String word, {String timeStamp = '0', int pageSize = 30}) async {
-    final d = await client.callCo('P326', {'timeStamp': timeStamp, 'searchType': 'A', 'searchWord': word, 'pageSize': '$pageSize'});
-    return MsgRoom.parseList(d);
+    Future<List<MsgRoom>> page(String pid, String type) async => MsgRoom.parseList(
+        await client.callCo(pid, {'timeStamp': timeStamp, 'searchType': type, 'searchWord': word, 'pageSize': '$pageSize'}));
+    return _withProject(page('P326', 'A'), page('P083', 'B'));
   }
 
   /// 대화 내용 검색(P081). searchKind 2=내용.
