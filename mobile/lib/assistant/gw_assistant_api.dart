@@ -232,6 +232,7 @@ extension GwAssistantApi on GwApi {
     final attr = switch (group.trim()) {
       '본사' => '1',
       '구로' => '3',
+      '17층' => '4',
       _ => '',
     };
     final rooms = (await resources())

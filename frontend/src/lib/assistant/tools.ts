@@ -29,7 +29,7 @@ export const ASSISTANT_TOOLS: Anthropic.Tool[] = [
   tool("find_person", "사내 조직도에서 이름·이메일로 사람을 찾는다. 동명이인이면 여러 명을 돌려주므로 부서로 확인한다. 일정 참석자는 반드시 이 결과의 empSeq·deptSeq를 쓴다.", { query: S("이름 또는 이메일 일부") }, ["query"]),
   tool("my_team", "우리 팀(내 부서) 사람 전원 — 나는 빠진다. '우리 팀 전원·팀원 모두'를 참석자로 할 때 이 결과의 empSeq·deptSeq를 쓴다."),
   tool("list_rooms", "회의실(자원) 목록 — resSeq·이름·건물 그룹."),
-  tool("find_free_rooms", "날짜·시간 창 안에서 duration_min 이상 비어 있는 회의실과 빈 구간. 점심 13:00–14:00은 제외된다. 첫 항목이 가장 이른 빈 구간.", { date: S(D), from: S("창 시작 HH:mm"), to: S("창 끝 HH:mm"), duration_min: I("필요한 분"), group: S("건물: 본사|구로|빈 값=전체") }, ["date", "from", "to", "duration_min"]),
+  tool("find_free_rooms", "날짜·시간 창 안에서 duration_min 이상 비어 있는 회의실과 빈 구간. 점심 13:00–14:00은 제외된다. 첫 항목이 가장 이른 빈 구간.", { date: S(D), from: S("창 시작 HH:mm"), to: S("창 끝 HH:mm"), duration_min: I("필요한 분"), group: S("건물: 본사|구로|17층|빈 값=전체") }, ["date", "from", "to", "duration_min"]),
   tool("my_reservations", "내 회의실 예약(seqNum·resIdx 포함 — 취소에 필요).", { from_date: S(D), to_date: S(D) }, ["from_date", "to_date"]),
   tool("reserve_room", "회의실 예약(쓰기 — 앱이 사용자 확인을 받는다).", { res_seq: S("회의실 resSeq"), room_name: S("회의실 이름(확인 카드 표시용)"), start: S(DT), end: S(DT), title: S("예약명") }, ["res_seq", "room_name", "start", "end", "title"]),
   tool("cancel_reservation", "내 예약 취소(쓰기). my_reservations 또는 reserve_room 결과의 값을 쓴다.", { res_seq: S("resSeq"), seq_num: I("seqNum"), res_idx: S("resIdx"), label: S("확인 카드 표시용 설명") }, ["res_seq", "seq_num", "res_idx", "label"]),
