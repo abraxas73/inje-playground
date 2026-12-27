@@ -12,6 +12,7 @@ import 'sharepoint_briefing.dart';
 import 'jira_briefing.dart';
 import 'dooray_briefing.dart';
 import '../dooray/calendar_session.dart';
+import '../app/app_front.dart';
 
 /// 홈 브리핑 수집 — 소스별로 독립(try/catch)·병렬. 실패한 소스는 errors[소스]에만 남고 값은 null이라 나머지 섹션은 그려진다.
 /// Teams는 서버 라우트(/api/teams/mentions); 400·401·403·409는 "미연결"로 본다(오류 아님).
@@ -158,7 +159,7 @@ class TeamsMentionsLive extends Notifier<TeamsMentions?> {
   @override
   TeamsMentions? build() {
     ref.listen(briefingProvider, (_, _) => state = null);
-    final t = Timer.periodic(every, (_) => poll());
+    final t = Timer.periodic(every, (_) { if (appInFront()) poll(); });
     ref.onDispose(t.cancel);
     return null;
   }

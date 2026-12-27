@@ -10,6 +10,7 @@ import '../gw/gw_creds.dart';
 import '../messenger/messenger_mqtt.dart';
 import '../messenger/messenger_enabled.dart';
 import '../messenger/messenger_provider.dart';
+import '../app/app_front.dart';
 
 /// 통합 알림 — 아마란스 알림센터 전체(메일·결재·일정·게시판·멘션 등, 2026-10-29) + Teams 멘션을 한곳에.
 /// 아마란스 알림의 읽음은 서버(그룹웨어 웹·아마란스 앱과 같은 상태)에, Teams는 기기에만 기억한다.
@@ -84,6 +85,7 @@ class NotifCenter extends AsyncNotifier<List<NotifItem>> {
     // Teams·메일·결재는 실시간 신호가 없어 주기 폴링으로 당겨온다(배지·목록만 조용히 갱신, 스피너·OS 배너 없음).
     _poll?.cancel();
     _poll = Timer.periodic(const Duration(seconds: 60), (_) async {
+      if (!appInFront()) return;
       state = await AsyncValue.guard(_gather);
     });
     ref.onDispose(() {

@@ -40,6 +40,7 @@ import 'dashboard_templates.dart';
 import 'pinned_widgets.dart';
 import 'dashboard_style.dart';
 import '../../app/platform.dart';
+import '../../app/app_front.dart';
 
 /// 홈 = 오늘의 브리핑. 인사말 → 오늘의 한 줄(격언) → 데일리 브리핑(Claude, 없으면 숨김) → 지금 필요한 것 → 일정 → 팀원 부재 → 결재 → 메일 → Teams → 공지 → 바로 가기·사내 서비스.
 /// 수집은 홈을 열 때·홈 탭을 다시 누를 때·당겨서 새로고침. 브리핑은 매일 한국 시간 07:00 및 수동 요청 때 다시 만든다.
@@ -77,7 +78,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
     final every = widget.autoRefreshEvery;
     if (every == null) return;
     _autoTimer = Timer.periodic(every, (_) {
-      if (mounted && !_manualBusy) _refresh();
+      if (mounted && !_manualBusy && appInFront()) _refresh();
     });
   }
 
