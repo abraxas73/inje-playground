@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:playground/briefing/briefing_sections.dart';
 import 'package:playground/features/home/dashboard_view.dart';
 import 'package:playground/briefing/briefing_provider.dart';
@@ -20,7 +22,7 @@ import '../gw/fakes.dart';
 import 'briefing_provider_test.dart' show AppApi, gwAll, gwRoutes;
 
 /// 홈 화면 통합 — 수집·요약 배선. GW 연결 여부에 따라 Claude 호출(POST /api/mobile/briefing)이 달라진다.
-Future<AppApi> pumpHome(WidgetTester tester, {required GwCreds? creds, DateTime Function()? clock, Future<GwOrgAbsences> Function()? loadCompany, Map<String, (int, Object)> routes = const {}, Duration? autoRefresh}) async {
+Future<AppApi> pumpHome(WidgetTester tester, {required GwCreds? creds, DateTime Function()? clock, Future<GwOrgAbsences> Function()? loadCompany, Map<String, (int, Object)> routes = const {}, Duration? autoRefresh, http.Client? gwHttp}) async {
   SharedPreferences.setMockInitialValues({});
   final auth = FakeAuth()..current = session(expired: false);
   addTearDown(auth.ctrl.close);
@@ -38,7 +40,7 @@ Future<AppApi> pumpHome(WidgetTester tester, {required GwCreds? creds, DateTime 
     sessionFetcherProvider.overrideWithValue((_, {required record}) async => user),
     apiClientProvider.overrideWithValue(app.client),
     gwStoreProvider.overrideWithValue(FakeGwStore(creds)),
-    gwHttpClientProvider.overrideWithValue(gwRoutes(gwAll)),
+    gwHttpClientProvider.overrideWithValue(gwHttp ?? gwRoutes(gwAll)),
     // 메신저 카드가 실기기 보안저장소를 건드리지 않게: 자격증명 없음으로 빠르게 안내 상태
     messengerClientProvider.overrideWithValue(MessengerClient(httpClient: gwRoutes(gwAll), loadCreds: () async => null)),
     // 아마란스 알림 카드가 알림센터 수집(Teams 멘션 호출 포함)을 따로 돌리지 않게 — 알림센터는 notifications_test가 본다
@@ -87,6 +89,17 @@ void main() {
     expect(find.byType(DashboardPalette), findsNothing);
     expect(tester.takeException(), isNull);
   }, variant: TargetPlatformVariant({TargetPlatform.windows}));
+
+  testWidgets('데스크톱 홈: 아마란스 만료면 브리핑·공지 칸이 비지 않고 자리마다 만료 안내(“없습니다”로 속이지 않음)', (tester) async {
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.binding.setSurfaceSize(const Size(1400, 2400));
+    await pumpHome(tester, creds: testCreds, gwHttp: MockClient((_) async => http.Response('{"resultCode":140,"resultMsg":"x"}', 401)));
+    expect(find.text('아마란스 로그인이 만료되었습니다'), findsAtLeastNWidgets(3)); // 브리핑·결재·메일·공지 …
+    expect(find.text('미결 결재가 없습니다'), findsNothing);
+    expect(find.text('안 읽은 메일이 없습니다'), findsNothing);
+    expect(find.widgetWithText(FilledButton, '다시 연결'), findsWidgets);
+    await tester.pumpWidget(const SizedBox());
+  }, variant: TargetPlatformVariant({TargetPlatform.macOS}));
 
   testWidgets('데스크톱 홈: 자동 배열을 누르면 빈 줄 없이 끌어올린 배치를 저장한다', (tester) async {
     addTearDown(() => tester.binding.setSurfaceSize(null));
