@@ -451,7 +451,7 @@ class McpTools {
     final from = mins(w.substring(0, 4)), to = mins(w.substring(4, 8));
     if (to <= from) throw McpToolError('window의 끝이 시작보다 늦어야 합니다.');
     final group = a.str(x, 'group'), lunch = !a.boolOf(x, 'include_lunch');
-    final attr = switch (group) { '' || '전체' => '', '본사' => '1', '구로' => '3', _ => RegExp(r'^\d+$').hasMatch(group) ? group : throw McpToolError('group은 ""·본사·구로·attrSeq 숫자 중 하나입니다.') };
+    final attr = switch (group) { '' || '전체' => '', '본사' => '1', '구로' => '3', '17층' => '4', _ => RegExp(r'^\d+$').hasMatch(group) ? group : throw McpToolError('group은 ""·본사·구로·17층·attrSeq 숫자 중 하나입니다.') };
     final rooms = (await _gw.resources()).where((r) => attr.isEmpty || r.attrSeq == attr).toList();
     final rows = await _gw.reservationRows(date, date, resSeqs: [for (final r in rooms) r.resSeq]);
     final out = <Map<String, dynamic>>[];

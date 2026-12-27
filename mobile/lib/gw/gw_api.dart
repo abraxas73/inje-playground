@@ -161,7 +161,7 @@ extension GwScheduleApi on GwApi {
   Future<List<GwResource>> resources() async {
     final c = _cache;
     if (c.res != null && c.resAt != null && _now().difference(c.resAt!) < GwApi._resTtl) return c.res!;
-    final d = await client.call('/schres/rs121A01', {'companyInfo': await client.companyInfo(), 'searchText': '', 'attrUseYn': '', 'attrList': ['1', '3', 'ETC'], 'propList': [], 'langCode': 'kr'});
+    final d = await client.call('/schres/rs121A01', {'companyInfo': await client.companyInfo(), 'searchText': '', 'attrUseYn': '', 'attrList': [], 'propList': [], 'langCode': 'kr'});
     c.res = [for (final r in _list(d)) GwResource.fromRow(r)];
     c.resAt = _now();
     return c.res!;

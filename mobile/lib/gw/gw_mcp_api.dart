@@ -50,7 +50,7 @@ extension GwMcpApi on GwApi {
   }
 
   // ── 회의실·일정 ──
-  Future<dynamic> resourcesRaw() async => client.call('/schres/rs121A01', {'companyInfo': await client.companyInfo(), 'searchText': '', 'attrUseYn': '', 'attrList': ['1', '3', 'ETC'], 'propList': [], 'langCode': 'kr'});
+  Future<dynamic> resourcesRaw() async => client.call('/schres/rs121A01', {'companyInfo': await client.companyInfo(), 'searchText': '', 'attrUseYn': '', 'attrList': [], 'propList': [], 'langCode': 'kr'});
 
   /// rs121A05 기간 예약 원본 행. resSeqs가 비면 전 회의실.
   Future<List<Map>> reservationRows(String from8, String to8, {List<String> resSeqs = const []}) async {

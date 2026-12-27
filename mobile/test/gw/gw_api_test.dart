@@ -99,6 +99,8 @@ void main() {
     expect(rs.map((r) => r.resName), ['A', 'B']);
     final body = f.calls.last.$2;
     expect(body['resList'], [{'resSeq': '45'}, {'resSeq': '46'}]);
+    // 자원 종류를 고정하면 새로 생긴 종류(2026-12 17층 회의실 attrSeq 4)가 빠진다 — 빈 목록 = 전 종류
+    expect(f.calls.firstWhere((c) => c.$1 == '/schres/rs121A01').$2['attrList'], isEmpty);
     expect(body['statusType'], ['10', '20']);
     expect((body['menuAuth'], body['startDate']), ('USER', '20261004'));
   });
