@@ -263,6 +263,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
       void addPh(String id, String title, String msg, {VoidCallback? onConnect, String label = '연결하기', int w = 12, int h = 6, VoidCallback? onMore, String moreLabel = ''}) =>
           sections[id] = DashboardWidgetDef(title, DashboardPlaceholder(title: title, message: msg, onConnect: onConnect, connectLabel: label, onMore: onMore, moreLabel: moreLabel), defaultW: w, defaultH: h);
       void settingsConnect() => open('/settings');
+      // 아마란스 만료면 실제로는 못 읽은 것 — "없습니다" 대신 만료 안내와 다시 연결(2026-12-28 홈 빈 칸)
+      final gwExpired = gw?.status == GwStatus.needsRelogin;
+      void addGwPh(String id, String title, String empty, {int w = 12, int h = 6, VoidCallback? onMore, String moreLabel = ''}) => gwExpired
+          ? addPh(id, title, '아마란스 로그인이 만료되었습니다', onConnect: gwConnect, label: '다시 연결', w: w, h: h)
+          : addPh(id, title, gwNo ? '아마란스에 연결하면 표시됩니다' : empty, onConnect: gwNo ? gwConnect : null, w: w, h: h, onMore: gwNo ? null : onMore, moreLabel: moreLabel);
+      // 브리핑 카드는 보여 줄 문장·Jira·Dooray가 없으면 스스로 숨는다(모바일은 아래 연결 카드가 안내) — 데스크톱은 그 칸에 만료 안내
+      if (gwExpired && summary == null && !_summaryBusy && !_manualBusy && data?.jira?.connected != true && dooray?.visible != true) addGwPh('briefing', '데일리 브리핑', '', w: 16, h: 8);
 
       // Confluence
       if (data != null && !data.errors.containsKey('confluence') && canConfluence && (data.confluence?.items.isNotEmpty ?? false)) {
@@ -279,42 +286,42 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
         addPh('sharepoint', 'SharePoint', !canSharepoint ? '접근 권한이 없습니다' : data == null ? '불러오는 중…' : data.errors.containsKey('sharepoint') ? 'SharePoint를 불러오지 못했습니다' : spNo ? 'SharePoint 연결이 필요합니다' : '최근 SharePoint 문서가 없습니다', onConnect: canSharepoint && spNo ? settingsConnect : null, label: '연결 설정');
       }
       // 지금 필요한 것(FocusSection은 빈 상태를 스스로 보여 준다)
-      if (!gwNo) {
+      if (!gwNo && !gwExpired) {
         add('focus', '지금 필요한 것', FocusSection(items: focusItems(data, approvals: ref.watch(approvalsLiveProvider), mentions: ref.watch(teamsMentionsLiveProvider)), onOpen: open), w: 8, h: 4);
       } else {
-        addPh('focus', '지금 필요한 것', '아마란스에 연결하면 표시됩니다', onConnect: gwConnect, w: 8, h: 4);
+        addGwPh('focus', '지금 필요한 것', '', w: 8, h: 4);
       }
       // 일정
-      if (!gwNo && !data.errors.containsKey('today') && (myMeetings(data).isNotEmpty || myEvents(data.tomorrow ?? const [], data.cals ?? const [], data.empSeq).isNotEmpty)) {
+      if (!gwNo && !gwExpired && !data.errors.containsKey('today') && (myMeetings(data).isNotEmpty || myEvents(data.tomorrow ?? const [], data.cals ?? const [], data.empSeq).isNotEmpty)) {
         add('meetings', '일정', MeetingsSection(meetings: myMeetings(data), tomorrowCount: myEvents(data.tomorrow ?? const [], data.cals ?? const [], data.empSeq).length, onMore: () => open('/gw/today'), maxShown: null), w: 12, h: 6);
       } else {
-        addPh('meetings', '일정', gwNo ? '아마란스에 연결하면 표시됩니다' : '오늘·내일 일정이 없습니다', onConnect: gwNo ? gwConnect : null);
+        addGwPh('meetings', '일정', '오늘·내일 일정이 없습니다');
       }
       // 팀원 부재(AbsenceSection은 토글과 빈 상태를 스스로 보여 준다)
-      if (!gwNo) {
+      if (!gwNo && !gwExpired) {
         add('absence', '팀원 부재', _absenceSection(data, company), w: 12, h: 6);
       } else {
-        addPh('absence', '팀원 부재', '아마란스에 연결하면 표시됩니다', onConnect: gwConnect);
+        addGwPh('absence', '팀원 부재', '');
       }
       // 미결 결재
       final approvals = ref.watch(approvalsLiveProvider) ?? data?.approvals; // 2분마다 따로 갱신된 값 우선
-      if (!gwNo && !data.errors.containsKey('approvals') && (approvals?.$2 ?? const []).isNotEmpty) {
+      if (!gwNo && !gwExpired && !data.errors.containsKey('approvals') && (approvals?.$2 ?? const []).isNotEmpty) {
         add('approvals', '미결 결재', ApprovalsSection(total: approvals?.$1 ?? 0, items: approvals?.$2 ?? const [], now: data.now, onMore: () => open('/gw/approvals'), maxShown: null), w: 12, h: 6);
       } else {
-        addPh('approvals', '미결 결재', gwNo ? '아마란스에 연결하면 표시됩니다' : '미결 결재가 없습니다', onConnect: gwNo ? gwConnect : null);
+        addGwPh('approvals', '미결 결재', '미결 결재가 없습니다');
       }
       // 메일
       final unreadMail = (data?.inbox?.$2 ?? const []).where((m) => !m.seen).toList();
-      if (!gwNo && !data.errors.containsKey('inbox') && unreadMail.isNotEmpty) {
+      if (!gwNo && !gwExpired && !data.errors.containsKey('inbox') && unreadMail.isNotEmpty) {
         add('mails', '메일', MailsSection(items: data.inbox?.$2 ?? const [], unreadTotal: data.inbox?.$1 ?? 0, onMore: () => open('/gw/mail'), onOpen: openMail, maxShown: null), w: 12, h: 6);
       } else {
-        addPh('mails', '메일', gwNo ? '아마란스에 연결하면 표시됩니다' : '안 읽은 메일이 없습니다', onConnect: gwNo ? gwConnect : null, onMore: gwNo ? null : () => open('/gw/mail'), moreLabel: '메일');
+        addGwPh('mails', '메일', '안 읽은 메일이 없습니다', onMore: () => open('/gw/mail'), moreLabel: '메일');
       }
       // 아마란스 알림(알림센터 전체 — 예전 '메신저 멘션' 자리, 위젯 id는 저장된 배치 호환으로 talks 그대로)
-      if (!gwNo) {
+      if (!gwNo && !gwExpired) {
         add('talks', '아마란스 알림', GwAlertsCard(onOpenPath: open, fill: true), w: 12, h: 8, fill: true);
       } else {
-        addPh('talks', '아마란스 알림', '아마란스에 연결하면 표시됩니다', onConnect: gwConnect, w: 12, h: 8);
+        addGwPh('talks', '아마란스 알림', '', w: 12, h: 8);
       }
       // Teams 답장 대기
       final live = ref.watch(teamsMentionsLiveProvider);
@@ -344,7 +351,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
       } else {
         addPh('teams_chat', 'Teams 채팅', '접근 권한이 없습니다', w: 12, h: 14);
       }
-      add('notices', '공지', const GwNoticesCard(pageSize: 10), w: 12, h: 6);
+      if (gw?.status == GwStatus.connected) {
+        add('notices', '공지', const GwNoticesCard(pageSize: 10), w: 12, h: 6);
+      } else {
+        addGwPh('notices', '공지', '아마란스에 연결하면 표시됩니다');
+      }
       add('quick', '바로 가기', ServiceCardGrid(children: [
         if (session != null && canUsePage(session, teamsChatEntry)) _quick(context, Icons.forum_outlined, 'Teams 채팅', '내가 속한 채팅 읽기·보내기', () => context.push(teamsRoute), Brand.tints[3]),
         _quick(context, Icons.restaurant, '뭐 먹지', '주변 식당·카페', () => context.go('/food'), Brand.tints[2]),

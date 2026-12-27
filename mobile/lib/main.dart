@@ -137,14 +137,25 @@ class _AppState extends ConsumerState<App> {
   }
 
   DateTime? _autoReloginAt;
+  Timer? _reloginRetry;
 
   /// 아마란스 세션이 만료되면(주말·밤 사이 서버 세션 종료) 저장된 아이디·비밀번호가 있을 때 연결 화면을 자동으로 띄운다 —
   /// 그 화면이 가린 채 자동 입력하고 성공하면 스스로 닫혀, 사용자가 '다시 연결'을 누를 필요가 없다(2026-11-16 월요일 아침 몰림).
   /// 자동 로그인이 실패해 사람이 닫은 뒤 다시 띄우지 않게 10분에 한 번만.
+  /// 다시 로그인한 직후 또 만료되면(2026-12-28 07:18 재로그인 → 07:25 재만료) 그냥 버리지 않고 10분이 차는 때에 한 번 더 —
+  /// 그때도 만료 상태일 때만. 자동 로그인 실패로 만료가 이어지는 동안은 새 만료 전환이 없어 다시 띄우지 않는다.
   Future<void> _autoRelogin(GwState? prev, GwState? next) async {
     if (next?.status != GwStatus.needsRelogin || prev?.status == GwStatus.needsRelogin) return;
     final now = DateTime.now();
-    if (_autoReloginAt != null && now.difference(_autoReloginAt!) < const Duration(minutes: 10)) return;
+    final wait = _autoReloginAt == null ? Duration.zero : const Duration(minutes: 10) - now.difference(_autoReloginAt!);
+    if (wait > Duration.zero) {
+      _reloginRetry?.cancel();
+      _reloginRetry = Timer(wait, () {
+        final s = ref.read(gwProvider).value;
+        if (mounted && s?.status == GwStatus.needsRelogin) _autoRelogin(null, s);
+      });
+      return;
+    }
     final login = await ref.read(gwLoginProvider.future).catchError((_) => null);
     if (!mounted || login == null || login.pw.isEmpty || Supabase.instance.client.auth.currentUser == null) return;
     if (_router.routerDelegate.currentConfiguration.uri.path == '/gw/connect') return;
@@ -177,6 +188,7 @@ class _AppState extends ConsumerState<App> {
   @override
   void dispose() {
     HardwareKeyboard.instance.removeHandler(_onKey);
+    _reloginRetry?.cancel();
     if (isDesktopPlatform) _tooltipReset.dispose();
     _router.routerDelegate.removeListener(_auditPage);
     messengerNotifyTap.removeListener(_onNotifyTap);
