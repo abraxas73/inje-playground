@@ -1,7 +1,7 @@
 name: playground
 description: "A new Flutter project."
 publish_to: 'none'
-version: 1.7.106+157
+version: 1.7.107+158
 
 environment:
   sdk: ^3.12.0
